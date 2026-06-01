@@ -1,10 +1,11 @@
-#ifndef INPUT_H
-#define INPUT_H
+#pragma once
 
-// HÀM XỬ LÝ INPUT 
 void keyboard(unsigned char key, int x, int y);
-void specialKeys(int key, int x, int y);
-void mouse(int button, int state, int x, int y);
-void mouseMotion(int x, int y);
 
-#endif // INPUT_H
+void specialKeyboard(int key, int x, int y);
+
+void mouse(int button, int state, int x, int y);
+
+void motion(int x, int y);
+
+void mouseWheel(int wheel, int direction, int x, int y);

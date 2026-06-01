@@ -1,7 +1,4 @@
-#ifndef LIGHTING_H
-#define LIGHTING_H
+#pragma once
 
-//  HÀM ÁNH SÁNG 
-void setupLights();
 
-#endif // LIGHTING_H
+void setupLighting();

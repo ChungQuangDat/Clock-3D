@@ -135,21 +135,44 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="Camera.cpp" />
+    <ClCompile Include="CinematicCamera.cpp" />
     <ClCompile Include="Clock.cpp" />
+    <ClCompile Include="Engine.cpp" />
+    <ClCompile Include="Environment.cpp" />
+    <ClCompile Include="Fan.cpp" />
+    <ClCompile Include="Gear.cpp" />
     <ClCompile Include="Globals.cpp" />
+    <ClCompile Include="Glow.cpp" />
+    <ClCompile Include="HUD.cpp" />
     <ClCompile Include="Input.cpp" />
     <ClCompile Include="Lighting.cpp" />
     <ClCompile Include="main.cpp" />
-    <ClCompile Include="Texture.cpp" />
+    <ClCompile Include="Material.cpp" />
+    <ClCompile Include="MechanicalDetails.cpp" />
+    <ClCompile Include="Pendulum.cpp" />
+    <ClCompile Include="Shadow.cpp" />
+    <ClCompile Include="Spotlight.cpp" />
+    <ClCompile Include="WallArt.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Camera.h" />
+    <ClInclude Include="CinematicCamera.h" />
     <ClInclude Include="Clock.h" />
+    <ClInclude Include="Engine.h" />
+    <ClInclude Include="Environment.h" />
+    <ClInclude Include="Fan.h" />
+    <ClInclude Include="Gear.h" />
     <ClInclude Include="Globals.h" />
+    <ClInclude Include="Glow.h" />
+    <ClInclude Include="HUD.h" />
     <ClInclude Include="Input.h" />
     <ClInclude Include="Lighting.h" />
-    <ClInclude Include="Stars.h" />
-    <ClInclude Include="Texture.h" />
+    <ClInclude Include="Material.h" />
+    <ClInclude Include="MechanicalDetails.h" />
+    <ClInclude Include="Pendulum.h" />
+    <ClInclude Include="Shadow.h" />
+    <ClInclude Include="Spotlight.h" />
+    <ClInclude Include="WallArt.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

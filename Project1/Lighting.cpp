@@ -1,27 +1,137 @@
-#include "Lighting.h"
-#include "Globals.h"
 #include <GL/glut.h>
 
-// ÁNH SÁNG 
-void setupLights() {
-    if (!isLightingOn) {
+#include "Lighting.h"
+#include "Globals.h"
+
+void setupLighting()
+{
+    // ==========================
+    // LIGHT TOGGLE
+    // ==========================
+
+    if (!lightingEnabled)
+    {
         glDisable(GL_LIGHTING);
+        glDisable(GL_LIGHT0);
+        glDisable(GL_LIGHT1);
+        glDisable(GL_LIGHT2);
         return;
     }
 
     glEnable(GL_LIGHTING);
+
+    // ==========================
+    // MAIN LIGHT
+    // ==========================
+
     glEnable(GL_LIGHT0);
+
+    GLfloat lightPos0[] =
+    {
+        8.0f,
+        10.0f,
+        8.0f,
+        1.0f
+    };
+
+    GLfloat ambient0[] =
+    {
+        0.25f,
+        0.25f,
+        0.25f,
+        1.0f
+    };
+
+    GLfloat diffuse0[] =
+    {
+        1.0f,
+        0.95f,
+        0.85f,
+        1.0f
+    };
+
+    GLfloat specular0[] =
+    {
+        1.0f,
+        1.0f,
+        1.0f,
+        1.0f
+    };
+
+    glLightfv(GL_LIGHT0, GL_POSITION, lightPos0);
+    glLightfv(GL_LIGHT0, GL_AMBIENT, ambient0);
+    glLightfv(GL_LIGHT0, GL_DIFFUSE, diffuse0);
+    glLightfv(GL_LIGHT0, GL_SPECULAR, specular0);
+
+    // ==========================
+    // BACK LIGHT
+    // ==========================
+
     glEnable(GL_LIGHT1);
 
-    GLfloat light0_pos[] = { 5.0f, 5.0f, 5.0f, 1.0f };
-    GLfloat light0_diff[] = { 1.0f, 1.0f, 1.0f, 1.0f };
-    GLfloat light0_amb[] = { 0.3f, 0.3f, 0.3f, 1.0f };
-    glLightfv(GL_LIGHT0, GL_POSITION, light0_pos);
-    glLightfv(GL_LIGHT0, GL_DIFFUSE, light0_diff);
-    glLightfv(GL_LIGHT0, GL_AMBIENT, light0_amb);
+    GLfloat lightPos1[] =
+    {
+        -10.0f,
+        6.0f,
+        -10.0f,
+        1.0f
+    };
 
-    GLfloat light1_pos[] = { -3.0f, 2.0f, 4.0f, 1.0f };
-    GLfloat light1_diff[] = { 0.6f, 0.5f, 0.4f, 1.0f };
-    glLightfv(GL_LIGHT1, GL_POSITION, light1_pos);
-    glLightfv(GL_LIGHT1, GL_DIFFUSE, light1_diff);
+    GLfloat diffuse1[] =
+    {
+        0.3f,
+        0.45f,
+        0.6f,
+        1.0f
+    };
+
+    glLightfv(GL_LIGHT1, GL_POSITION, lightPos1);
+    glLightfv(GL_LIGHT1, GL_DIFFUSE, diffuse1);
+
+    // ==========================
+    // MATERIAL SETTINGS
+    // ==========================
+
+    GLfloat materialSpecular[] =
+    {
+        1.0f,
+        1.0f,
+        1.0f,
+        1.0f
+    };
+
+    GLfloat materialShininess[] =
+    {
+        90.0f
+    };
+
+    glMaterialfv(
+        GL_FRONT,
+        GL_SPECULAR,
+        materialSpecular
+    );
+
+    glMaterialfv(
+        GL_FRONT,
+        GL_SHININESS,
+        materialShininess
+    );
+
+    // ==========================
+    // COLOR TRACKING
+    // ==========================
+
+    glDisable(GL_COLOR_MATERIAL);
+
+    // ==========================
+    // SMOOTH SHADING
+    // ==========================
+
+    glShadeModel(GL_SMOOTH);
+
+    // ==========================
+    // NORMALIZE NORMALS
+    // ==========================
+
+    glEnable(GL_NORMALIZE);
 }

@@ -1,316 +1,268 @@
-#define _CRT_SECURE_NO_WARNINGS
-#include "Clock.h"
-#include "Globals.h"
 #include <GL/glut.h>
 #include <ctime>
 #include <cmath>
-#include <cstdio>
 
-//  CẬP NHẬT THỜI GIAN 
-void updateTimeAngles() {
-    time_t rawtime;
-    struct tm* timeinfo;
-    time(&rawtime);
-    timeinfo = localtime(&rawtime);
+#include "Clock.h"
+#include "Material.h"
+#include "Globals.h"
 
-    int seconds = timeinfo->tm_sec;
-    int minutes = timeinfo->tm_min;
-    int hours = timeinfo->tm_hour % 12;
+#define PI 3.1415926535f
 
-    if (!isFastMode) {
-        secondAngle = seconds * 6.0f;
-        minuteAngle = minutes * 6.0f + seconds * 0.1f;
-        hourAngle = hours * 30.0f + minutes * 0.5f;
-        gearAngle += 1.0f;
-    }
-    else {
-        static float fastSecond = 0;
-        static float fastMinute = 0;
-        static float fastHour = 0;
+float secondAngle = 0.0f;
+float minuteAngle = 0.0f;
+float hourAngle = 0.0f;
 
-        fastSecond += 72.0f;
-        if (fastSecond >= 360.0f) {
-            fastSecond -= 360.0f;
-            fastMinute += 6.0f;
-        }
-        if (fastMinute >= 360.0f) {
-            fastMinute -= 360.0f;
-            fastHour += 30.0f;
-        }
-        if (fastHour >= 360.0f) fastHour -= 360.0f;
+float simulatedSeconds = 0.0f;
 
-        secondAngle = fastSecond;
-        minuteAngle = fastMinute;
-        hourAngle = fastHour;
-        gearAngle += 24.0f;
-    }
+void updateClock()
+{
+    float speed = fastMode ? 25.0f : 1.0f;
 
-    if (gearAngle > 360.0f) gearAngle -= 360.0f;
+    simulatedSeconds += deltaTime * speed;
+
+    float totalSeconds = simulatedSeconds;
+
+    secondAngle = fmod(totalSeconds * 6.0f, 360.0f);
+    minuteAngle = fmod((totalSeconds / 60.0f) * 6.0f, 360.0f);
+    hourAngle = fmod((totalSeconds / 3600.0f) * 30.0f, 360.0f);
 }
 
-//  VẼ HÌNH TRỤ 
-void drawSolidCylinder(float radius, float height, int slices) {
-    float angleStep = 2.0f * 3.14159f / slices;
+void drawText3D(float x, float y, float z, const char* text)
+{
+    glDisable(GL_LIGHTING);
 
-    glBegin(GL_QUADS);
-    for (int i = 0; i < slices; i++) {
-        float angle1 = i * angleStep;
-        float angle2 = (i + 1) * angleStep;
-        float x1 = radius * cos(angle1);
-        float z1 = radius * sin(angle1);
-        float x2 = radius * cos(angle2);
-        float z2 = radius * sin(angle2);
+    glColor3f(0.08f, 0.08f, 0.08f);
 
-        glNormal3f(x1, 0, z1);
-        glVertex3f(x1, -height / 2, z1);
-        glVertex3f(x1, height / 2, z1);
-        glNormal3f(x2, 0, z2);
-        glVertex3f(x2, height / 2, z2);
-        glVertex3f(x2, -height / 2, z2);
+    glRasterPos3f(x, y, z);
+
+    while (*text)
+    {
+        glutBitmapCharacter(GLUT_BITMAP_TIMES_ROMAN_24, *text);
+        text++;
     }
-    glEnd();
 
-    glBegin(GL_TRIANGLE_FAN);
-    glNormal3f(0, -1, 0);
-    glVertex3f(0, -height / 2, 0);
-    for (int i = 0; i <= slices; i++) {
-        float angle = i * angleStep;
-        float x = radius * cos(angle);
-        float z = radius * sin(angle);
-        glVertex3f(x, -height / 2, z);
-    }
-    glEnd();
-
-    glBegin(GL_TRIANGLE_FAN);
-    glNormal3f(0, 1, 0);
-    glVertex3f(0, height / 2, 0);
-    for (int i = 0; i <= slices; i++) {
-        float angle = i * angleStep;
-        float x = radius * cos(angle);
-        float z = radius * sin(angle);
-        glVertex3f(x, height / 2, z);
-    }
-    glEnd();
+    glEnable(GL_LIGHTING);
 }
 
-void drawHand(float length, float width, float thickness, float angleDeg, float r, float g, float b) {
+void drawHand(float length, float width, float angle, float r, float g, float b)
+{
     glPushMatrix();
-    glRotatef(90.0f - angleDeg, 0, 0, 1);
+
+    glRotatef(-angle, 0, 0, 1);
+
     glColor3f(r, g, b);
 
-    glBegin(GL_QUADS);
-    glVertex3f(0.0f, -width / 2, thickness / 2);
-    glVertex3f(length, -width / 2, thickness / 2);
-    glVertex3f(length, width / 2, thickness / 2);
-    glVertex3f(0.0f, width / 2, thickness / 2);
+    glBegin(GL_TRIANGLES);
+    glVertex3f(0.0f, length + 0.18f, 0.35f);
+    glVertex3f(-width, 0.0f, 0.35f);
+    glVertex3f(width, 0.0f, 0.35f);
     glEnd();
 
-    glPushMatrix();
-    glTranslatef(length, 0, 0);
-    glutSolidSphere(width * 1.3f, 16, 16);
-    glPopMatrix();
+    glBegin(GL_QUADS);
+    glVertex3f(-width * 0.6f, -0.35f, 0.35f);
+    glVertex3f(width * 0.6f, -0.35f, 0.35f);
+    glVertex3f(width, 0.2f, 0.35f);
+    glVertex3f(-width, 0.2f, 0.35f);
+    glEnd();
 
     glPopMatrix();
 }
 
-//  BÁNH RĂNG ĐẸP 
-void drawBeautifulGear(float radius, float angle, float r, float g, float b, int teeth) {
-    glPushMatrix();
-    glRotatef(angle, 0, 0, 1);
-
-    if (isLightingOn) glEnable(GL_LIGHTING);
-    glColor3f(r, g, b);
-
-    float toothAngleStep = 360.0f / teeth;
-    for (int i = 0; i < teeth; i++) {
+void drawMarkers()
+{
+    for (int i = 0; i < 60; i++)
+    {
         glPushMatrix();
-        glRotatef(i * toothAngleStep, 0, 0, 1);
 
-        glBegin(GL_QUADS);
-        glNormal3f(0, 0, 1);
-        glVertex3f(radius - 0.12f, -0.10f, 0.08f);
-        glVertex3f(radius + 0.10f, -0.10f, 0.08f);
-        glVertex3f(radius + 0.10f, 0.10f, 0.08f);
-        glVertex3f(radius - 0.12f, 0.10f, 0.08f);
+        glRotatef(i * 6.0f, 0, 0, 1);
 
-        glNormal3f(0, 0, -1);
-        glVertex3f(radius - 0.12f, -0.10f, -0.08f);
-        glVertex3f(radius - 0.12f, 0.10f, -0.08f);
-        glVertex3f(radius + 0.10f, 0.10f, -0.08f);
-        glVertex3f(radius + 0.10f, -0.10f, -0.08f);
-        glEnd();
+        if (i % 5 == 0)
+        {
+            applyDarkMetalMaterial();
+
+            glBegin(GL_QUADS);
+            glVertex3f(-0.07f, 3.15f, 0.32f);
+            glVertex3f(0.07f, 3.15f, 0.32f);
+            glVertex3f(0.07f, 3.55f, 0.32f);
+            glVertex3f(-0.07f, 3.55f, 0.32f);
+            glEnd();
+        }
+        else
+        {
+            glColor3f(0.22f, 0.22f, 0.22f);
+
+            glBegin(GL_QUADS);
+            glVertex3f(-0.025f, 3.28f, 0.32f);
+            glVertex3f(0.025f, 3.28f, 0.32f);
+            glVertex3f(0.025f, 3.48f, 0.32f);
+            glVertex3f(-0.025f, 3.48f, 0.32f);
+            glEnd();
+        }
 
         glPopMatrix();
     }
-
-    glutSolidTorus(0.10f, radius - 0.22f, 24, 60);
-
-    glPushMatrix();
-    glTranslatef(0, 0, 0);
-    drawSolidCylinder(0.18f, 0.12f, 24);
-    glPopMatrix();
-
-    for (int i = 0; i < 6; i++) {
-        glPushMatrix();
-        glRotatef(i * 60.0f, 0, 0, 1);
-        glBegin(GL_QUADS);
-        glNormal3f(0, 0, 1);
-        glVertex3f(0.28f, -0.05f, 0.06f);
-        glVertex3f(radius - 0.35f, -0.05f, 0.06f);
-        glVertex3f(radius - 0.35f, 0.05f, 0.06f);
-        glVertex3f(0.28f, 0.05f, 0.06f);
-        glEnd();
-        glPopMatrix();
-    }
-
-    glPopMatrix();
 }
 
-// VẼ MẶT ĐỒNG HỒ ĐẸP 
-void drawClockFace() {
+void drawRomanNumbers()
+{
+    const char* nums[12] =
+    {
+        "XII", "I", "II", "III", "IV", "V",
+        "VI", "VII", "VIII", "IX", "X", "XI"
+    };
+
+    for (int i = 0; i < 12; i++)
+    {
+        float angle = (90.0f - i * 30.0f) * PI / 180.0f;
+
+        float radius = 2.75f;
+
+        float x = cos(angle) * radius - 0.18f;
+        float y = sin(angle) * radius - 0.1f;
+
+        drawText3D(x, y, 0.38f, nums[i]);
+    }
+}
+
+void drawGlassCover()
+{
     glPushMatrix();
-    glTranslatef(0, 0, 0.48f);
-
-    if (isLightingOn) glEnable(GL_LIGHTING);
-    glEnable(GL_TEXTURE_2D);
-    glBindTexture(GL_TEXTURE_2D, currentBodyTexture);
-
-    GLUquadric* quad = gluNewQuadric();
-    gluQuadricTexture(quad, GL_TRUE);
-    gluQuadricNormals(quad, GLU_SMOOTH);
-    gluDisk(quad, 0.0f, 1.88f, 64, 1);
-    gluDeleteQuadric(quad);
-
-    glDisable(GL_TEXTURE_2D);
 
     glDisable(GL_LIGHTING);
-    glLineWidth(2.0f);
-    glColor3f(0.80f, 0.68f, 0.45f);
 
-    glBegin(GL_LINE_LOOP);
-    for (int i = 0; i < 360; i++) {
-        float rad = i * 3.14159f / 180.0f;
-        glVertex3f(1.88f * cos(rad), 1.88f * sin(rad), 0.03f);
-    }
-    glEnd();
+    glEnable(GL_BLEND);
 
-    glBegin(GL_LINE_LOOP);
-    for (int i = 0; i < 360; i++) {
-        float rad = i * 3.14159f / 180.0f;
-        glVertex3f(1.82f * cos(rad), 1.82f * sin(rad), 0.03f);
-    }
-    glEnd();
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 
-    if (isLightingOn) glEnable(GL_LIGHTING);
+    glColor4f(0.75f, 0.9f, 1.0f, 0.14f);
 
-    glPopMatrix();
-}
+    GLUquadric* glass = gluNewQuadric();
 
-// VẼ TOÀN BỘ MÔ HÌNH 
-void drawClock() {
-    drawClockFace();
+    glTranslatef(0, 0, 0.43f);
 
-    // VẠCH SỐ (TAM GIÁC NHỎ CHỈ VÀO SỐ)
-    glPushMatrix();
-    glTranslatef(0, 0, 0.56f);
+    gluDisk(glass, 0, 3.95, 100, 1);
 
-    for (int i = 1; i <= 12; i++) {
-        float angleDeg = 90.0f - i * 30.0f;
-        float rad = angleDeg * 3.14159f / 180.0f;
+    gluDeleteQuadric(glass);
 
-        float markX = 1.70f * cos(rad);
-        float markY = 1.70f * sin(rad);
+    glDisable(GL_BLEND);
 
-        glPushMatrix();
-        glTranslatef(markX, markY, 0.02f);
-        glRotatef(angleDeg, 0, 0, 1);
-
-        glDisable(GL_LIGHTING);
-        glColor3f(0.92f, 0.78f, 0.38f);
-
-        glBegin(GL_TRIANGLES);
-        glVertex2f(0.00f, 0.12f);
-        glVertex2f(-0.05f, -0.08f);
-        glVertex2f(0.05f, -0.08f);
-        glEnd();
-
-        if (isLightingOn) glEnable(GL_LIGHTING);
-        glPopMatrix();
-    }
-
-    // SỐ 
-    for (int i = 1; i <= 12; i++) {
-        float angleDeg = 90.0f - i * 30.0f;
-        float rad = angleDeg * 3.14159f / 180.0f;
-
-        float numX = 1.44f * cos(rad);
-        float numY = 1.44f * sin(rad);
-
-        char num[4];
-        sprintf(num, "%d", i);
-
-        glDisable(GL_LIGHTING);
-
-        glColor3f(0.05f, 0.05f, 0.05f);
-        glRasterPos3f(numX - 0.07f, numY - 0.07f, 0.05f);
-        for (char* c = num; *c != '\0'; c++)
-            glutBitmapCharacter(GLUT_BITMAP_TIMES_ROMAN_24, *c);
-
-        glColor3f(0.98f, 0.94f, 0.82f);
-        glRasterPos3f(numX - 0.05f, numY - 0.05f, 0.06f);
-        for (char* c = num; *c != '\0'; c++)
-            glutBitmapCharacter(GLUT_BITMAP_TIMES_ROMAN_24, *c);
-
-        if (isLightingOn) glEnable(GL_LIGHTING);
-    }
-
-    glPopMatrix();
-
-    // KIM ĐỒNG HỒ 
-    glPushMatrix();
-    glTranslatef(0, 0, 0.59f);
-
-    drawHand(1.35f, 0.04f, 0.02f, secondAngle, 1.0f, 0.25f, 0.25f);
-    drawHand(1.20f, 0.07f, 0.04f, minuteAngle, 0.25f, 0.45f, 0.85f);
-    drawHand(0.85f, 0.10f, 0.05f, hourAngle, 0.92f, 0.78f, 0.38f);
-
-    glColor3f(0.85f, 0.70f, 0.35f);
-    glutSolidSphere(0.10f, 24, 24);
-
-    glPopMatrix();
-
-    // BÁNH RĂNG (5 CÁI - MỖI CÁI MỘT MÀU) 
-    glPushMatrix();
-    glTranslatef(0, 0, -0.78f);
-
-    // Bánh răng trung tâm lớn - Màu VÀNG KIM
-    drawBeautifulGear(1.32f, gearAngle, 0.95f, 0.80f, 0.25f, 32);
-
-    // Bánh răng phải trên - Màu ĐỒNG ĐỎ
-    glPushMatrix();
-    glTranslatef(2.15f, 1.25f, 0);
-    drawBeautifulGear(0.88f, -gearAngle * 1.8f, 0.85f, 0.45f, 0.25f, 26);
-    glPopMatrix();
-
-    // Bánh răng trái dưới - Màu BẠC
-    glPushMatrix();
-    glTranslatef(-1.95f, -1.15f, 0);
-    drawBeautifulGear(0.78f, gearAngle * 2.2f, 0.75f, 0.78f, 0.85f, 22);
-    glPopMatrix();
-
-    // Bánh răng phải dưới - Màu XANH ĐỒNG
-    glPushMatrix();
-    glTranslatef(1.85f, -1.35f, 0);
-    drawBeautifulGear(0.72f, -gearAngle * 1.5f, 0.45f, 0.70f, 0.65f, 20);
-    glPopMatrix();
-
-    // Bánh răng trái trên - Màu HỒNG KIM LOẠI
-    glPushMatrix();
-    glTranslatef(-2.05f, 1.35f, 0);
-    drawBeautifulGear(0.68f, gearAngle * 1.3f, 0.85f, 0.55f, 0.65f, 18);
-    glPopMatrix();
+    glEnable(GL_LIGHTING);
 
     glPopMatrix();
 }
 
+void renderClock()
+{
+    glPushMatrix();
 
+    // ==========================
+    // BACK BODY
+    // ==========================
+
+    glPushMatrix();
+
+    glTranslatef(0, 0, -0.45f);
+
+    applyDarkMetalMaterial();
+
+    glutSolidTorus(0.45, 4.25, 80, 140);
+
+    glPopMatrix();
+
+    // ==========================
+    // OUTER GOLD RING
+    // ==========================
+
+    glPushMatrix();
+
+    glTranslatef(0, 0, 0.08f);
+
+    applyGoldMaterial();
+
+    glutSolidTorus(0.13, 4.35, 60, 140);
+
+    glPopMatrix();
+
+    // ==========================
+    // MAIN BLACK RING
+    // ==========================
+
+    glPushMatrix();
+
+    glTranslatef(0, 0, 0.12f);
+
+    applyDarkMetalMaterial();
+
+    glutSolidTorus(0.28, 4.08, 80, 140);
+
+    glPopMatrix();
+
+    // ==========================
+    // CLOCK FACE
+    // ==========================
+
+    glPushMatrix();
+
+    glTranslatef(0, 0, 0.18f);
+
+    glColor3f(0.92f, 0.90f, 0.82f);
+
+    glDisable(GL_LIGHTING);
+
+    GLUquadric* disk = gluNewQuadric();
+
+    gluDisk(disk, 0, 3.82, 120, 1);
+
+    gluDeleteQuadric(disk);
+
+    glEnable(GL_LIGHTING);
+
+    glPopMatrix();
+
+    // ==========================
+    // INNER DECORATIVE RING
+    // ==========================
+
+    glPushMatrix();
+
+    glTranslatef(0, 0, 0.30f);
+
+    applyGoldMaterial();
+
+    glutSolidTorus(0.025, 3.0, 30, 100);
+
+    glPopMatrix();
+
+    // ==========================
+    // MARKERS + ROMAN NUMBERS
+    // ==========================
+
+    drawMarkers();
+    drawRomanNumbers();
+
+    // ==========================
+    // HANDS
+    // ==========================
+
+    drawHand(1.65f, 0.16f, hourAngle, 0.95f, 0.82f, 0.35f);
+    drawHand(2.55f, 0.10f, minuteAngle, 0.95f, 0.82f, 0.35f);
+    drawHand(3.15f, 0.035f, secondAngle, 1.0f, 0.15f, 0.08f);
+
+    // ==========================
+    // CENTER CAP
+    // ==========================
+
+    glPushMatrix();
+
+    glTranslatef(0, 0, 0.48f);
+
+    applyGoldMaterial();
+
+    glutSolidSphere(0.18, 35, 35);
+
+    glPopMatrix();
+
+    drawGlassCover();
+
+    glPopMatrix();
+}

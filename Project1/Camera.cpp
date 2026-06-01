@@ -1,13 +1,50 @@
-#include "Camera.h"
-#include "Globals.h"
 #include <GL/glut.h>
 #include <cmath>
 
-//CAMERA 
-void updateCamera() {
-    float x = cameraRadius * cos(cameraAngleY) * sin(cameraAngleX);
-    float y = cameraRadius * sin(cameraAngleY);
-    float z = cameraRadius * cos(cameraAngleY) * cos(cameraAngleX);
+#include "Camera.h"
+#include "Globals.h"
 
-    gluLookAt(x, y, z, cameraTargetX, cameraTargetY, cameraTargetZ, 0.0f, 1.0f, 0.0f);
+#define PI 3.1415926535f
+
+void setupCamera()
+{
+    glMatrixMode(GL_MODELVIEW);
+    glLoadIdentity();
+
+    // ==========================
+    // CONVERT TO RADIAN
+    // ==========================
+
+    float radX = cameraAngleX * PI / 180.0f;
+    float radY = cameraAngleY * PI / 180.0f;
+
+    // ==========================
+    // ORBIT CAMERA POSITION
+    // ==========================
+
+    float camX =
+        cameraDistance *
+        cos(radX) *
+        sin(radY);
+
+    float camY =
+        cameraDistance *
+        sin(radX);
+
+    float camZ =
+        cameraDistance *
+        cos(radX) *
+        cos(radY);
+
+    // ==========================
+    // CAMERA LOOK AT
+    // ==========================
+
+    gluLookAt(
+        camX, camY, camZ, // camera position
+
+        0.0f, 0.0f, 0.0f, // target
+
+        0.0f, 1.0f, 0.0f  // up vector
+    );
 }

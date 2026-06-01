@@ -1,54 +1,127 @@
+#include <GL/glut.h>
+#include <cstdlib>
+
 #include "Input.h"
 #include "Globals.h"
-#include <GL/glut.h>
-#include <cstdlib>  // Cho exit()
 
-// HÀM XỬ LÝ INPUT 
-void keyboard(unsigned char key, int x, int y) {
-    switch (key) {
-    case ' ': isFastMode = !isFastMode; break;
-    case 'l': case 'L': isLightingOn = !isLightingOn; break;
-    case '1': currentBodyTexture = woodTexture; break;
-    case '2': currentBodyTexture = metalTexture; break;
-    case '3': currentBodyTexture = dialTexture; break;
-    case 'i': case 'I': cameraRadius -= 0.3f; if (cameraRadius < 2.0f) cameraRadius = 2.0f; break;
-    case 'o': case 'O': cameraRadius += 0.3f; break;
-    case 27: exit(0); break;
+void keyboard(unsigned char key, int x, int y)
+{
+    switch (key)
+    {
+    case 27:
+        exit(0);
+        break;
+
+    case ' ':
+        fastMode = !fastMode;
+        break;
+
+    case 'l':
+    case 'L':
+        lightingEnabled = !lightingEnabled;
+        break;
+
+    case 'c':
+    case 'C':
+        autoCameraEnabled = !autoCameraEnabled;
+        break;
+
+    case '1':
+        currentTexture = 1;
+        break;
+
+    case '2':
+        currentTexture = 2;
+        break;
+
+    case '3':
+        currentTexture = 3;
+        break;
+
+    case 'i':
+    case 'I':
+        cameraDistance -= 0.7f;
+        if (cameraDistance < 5.0f) cameraDistance = 5.0f;
+        break;
+
+    case 'o':
+    case 'O':
+        cameraDistance += 0.7f;
+        if (cameraDistance > 50.0f) cameraDistance = 50.0f;
+        break;
     }
-    glutPostRedisplay();
 }
 
-void specialKeys(int key, int x, int y) {
-    switch (key) {
-    case GLUT_KEY_LEFT: cameraAngleX -= 0.05f; break;
-    case GLUT_KEY_RIGHT: cameraAngleX += 0.05f; break;
-    case GLUT_KEY_UP: cameraAngleY += 0.05f; if (cameraAngleY > 1.4f) cameraAngleY = 1.4f; break;
-    case GLUT_KEY_DOWN: cameraAngleY -= 0.05f; if (cameraAngleY < -1.4f) cameraAngleY = -1.4f; break;
-    }
-    glutPostRedisplay();
-}
-
-void mouse(int button, int state, int x, int y) {
-    if (button == GLUT_LEFT_BUTTON) {
-        if (state == GLUT_DOWN) {
+void mouse(int button, int state, int x, int y)
+{
+    if (button == GLUT_LEFT_BUTTON)
+    {
+        if (state == GLUT_DOWN)
+        {
             mouseLeftDown = true;
             lastMouseX = x;
             lastMouseY = y;
         }
-        else {
+        else
+        {
             mouseLeftDown = false;
         }
     }
+
+    if (button == 3)
+    {
+        cameraDistance -= 0.7f;
+        if (cameraDistance < 5.0f) cameraDistance = 5.0f;
+    }
+
+    if (button == 4)
+    {
+        cameraDistance += 0.7f;
+        if (cameraDistance > 50.0f) cameraDistance = 50.0f;
+    }
 }
 
-void mouseMotion(int x, int y) {
-    if (mouseLeftDown) {
-        cameraAngleX += (x - lastMouseX) * 0.01f;
-        cameraAngleY += (y - lastMouseY) * 0.01f;
-        if (cameraAngleY > 1.4f) cameraAngleY = 1.4f;
-        if (cameraAngleY < -1.4f) cameraAngleY = -1.4f;
+void motion(int x, int y)
+{
+    if (mouseLeftDown)
+    {
+        autoCameraEnabled = false;
+
+        cameraAngleY += (x - lastMouseX) * 0.45f;
+        cameraAngleX += (y - lastMouseY) * 0.45f;
+
+        if (cameraAngleX > 89.0f) cameraAngleX = 89.0f;
+        if (cameraAngleX < -89.0f) cameraAngleX = -89.0f;
+
         lastMouseX = x;
         lastMouseY = y;
-        glutPostRedisplay();
     }
+}
+
+void specialKeyboard(int key, int x, int y)
+{
+    autoCameraEnabled = false;
+
+    switch (key)
+    {
+    case GLUT_KEY_LEFT:
+        cameraAngleY -= 4.0f;
+        break;
+
+    case GLUT_KEY_RIGHT:
+        cameraAngleY += 4.0f;
+        break;
+
+    case GLUT_KEY_UP:
+        cameraAngleX += 4.0f;
+        break;
+
+    case GLUT_KEY_DOWN:
+        cameraAngleX -= 4.0f;
+        break;
+    }
+}
+
+void mouseWheel(int wheel, int direction, int x, int y)
+{
 }

@@ -1,7 +1,3 @@
-#ifndef CAMERA_H
-#define CAMERA_H
+#pragma once
 
-// HÀM CAMERA 
-void updateCamera();
-
-#endif // CAMERA_H
+void setupCamera();

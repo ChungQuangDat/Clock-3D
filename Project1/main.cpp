@@ -1,139 +1,211 @@
 #define _CRT_SECURE_NO_WARNINGS
-#include <time.h>
-#include <windows.h>
-#include <GL/glut.h>
-#include <vector> // Cần thiết cho Stars.h
 
-// Các file header của dự án
+#include <GL/glut.h>
+
 #include "Globals.h"
-#include "Texture.h"
-#include "Clock.h"
 #include "Camera.h"
 #include "Lighting.h"
 #include "Input.h"
-#include "Stars.h" // Bước 1: Include file Stars.h đã tạo
+#include "Clock.h"
+#include "Gear.h"
+#include "Pendulum.h"
+#include "Environment.h"
+#include "Shadow.h"
+#include "HUD.h"
+#include "Engine.h"
+#include "Spotlight.h"
+#include "CinematicCamera.h"
+#include "Glow.h"
+#include "Fan.h"
+#include "MechanicalDetails.h"
+#include "WallArt.h"
 
-#pragma comment(lib, "glut32.lib")
-#pragma comment(lib, "opengl32.lib")
-#pragma comment(lib, "glu32.lib")
+// ==========================
+// UPDATE SYSTEM
+// ==========================
 
-// HÀM VẼ GIAO DIỆN CỐ ĐỊNH (UI)
-void drawUI() {
-    glMatrixMode(GL_PROJECTION);
-    glPushMatrix();
-    glLoadIdentity();
-    gluOrtho2D(0, 1024, 0, 768);
-    glMatrixMode(GL_MODELVIEW);
-    glPushMatrix();
-    glLoadIdentity();
+void update()
+{
+    float currentFrame =
+        glutGet(GLUT_ELAPSED_TIME) / 1000.0f;
 
-    glDisable(GL_LIGHTING);
-    glDisable(GL_DEPTH_TEST);
+    deltaTime =
+        currentFrame - lastFrame;
 
-    glEnable(GL_BLEND);
-    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-    glColor4f(0.0f, 0.0f, 0.0f, 0.6f);
-    glBegin(GL_QUADS);
-    glVertex2f(10, 755);
-    glVertex2f(280, 755);
-    glVertex2f(280, 520);
-    glVertex2f(10, 520);
-    glEnd();
-    glDisable(GL_BLEND);
+    lastFrame =
+        currentFrame;
 
-    auto drawText = [](int x, int y, const char* text) {
-        glRasterPos2i(x, y);
-        for (const char* c = text; *c; c++) glutBitmapCharacter(GLUT_BITMAP_HELVETICA_12, *c);
-        };
+    updateClock();
+    updateGearSystem();
+    updatePendulum();
+    updateEngine();
+    updateSpotlight();
+    updateCinematicCamera();
+    updateGlow();
+    updateFan();
+    updateMechanicalDetails();
 
-    glColor3f(1.0f, 1.0f, 1.0f);
-    drawText(20, 730, isFastMode ? "FAST MODE: ON" : "FAST MODE: OFF");
-    drawText(20, 710, isLightingOn ? "LIGHT: ON (L to toggle)" : "LIGHT: OFF (L to toggle)");
-    drawText(20, 690, "Texture: 1-Wood, 2-Metal, 3-Dial");
-
-    glColor3f(0.0f, 1.0f, 1.0f);
-    drawText(20, 660, "--- CONTROLS ---");
-
-    glColor3f(1.0f, 1.0f, 1.0f);
-    drawText(20, 640, "Space: Toggle Fast Mode");
-    drawText(20, 620, "I/O: Zoom In/Out");
-    drawText(20, 600, "Arrows: Rotate Camera");
-    drawText(20, 580, "Mouse Drag: Orbit Camera");
-    drawText(20, 560, "ESC: Exit");
-
-    glEnable(GL_DEPTH_TEST);
-    glPopMatrix();
-    glMatrixMode(GL_PROJECTION);
-    glPopMatrix();
-    glMatrixMode(GL_MODELVIEW);
+    glutPostRedisplay();
 }
 
-void display() {
-    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-    glLoadIdentity();
+// ==========================
+// DISPLAY SYSTEM
+// ==========================
 
-    // Bước 4: Vẽ sao ngay sau khi reset ma trận
-    drawStars();
+void display()
+{
+    glClear(
+        GL_COLOR_BUFFER_BIT |
+        GL_DEPTH_BUFFER_BIT
+    );
 
-    updateCamera();
-    setupLights();
+    setupCamera();
 
-    glDisable(GL_LIGHTING);
-    glColor3f(0.3f, 0.3f, 0.3f);
-    glBegin(GL_LINES);
-    for (float i = -5; i <= 5; i += 0.5f) {
-        glVertex3f(i, -1.5f, -5); glVertex3f(i, -1.5f, 5);
-        glVertex3f(-5, -1.5f, i); glVertex3f(5, -1.5f, i);
+    setupLighting();
+    if (lightingEnabled)
+    {
+        setupMovingSpotlight();
     }
-    glEnd();
-    if (isLightingOn) glEnable(GL_LIGHTING);
+    else
+    {
+        glDisable(GL_LIGHT0);
+        glDisable(GL_LIGHT1);
+        glDisable(GL_LIGHT2);
+    }
 
-    drawClock();
-    drawUI();
+    renderEnvironment();
+    renderWallArt();
+    renderFakeShadow();
+
+    renderGearSystem();
+    renderMechanicalDetails();
+    renderPendulum();
+    renderClock();
+    renderGlow();
+
+    renderEngine();
+    renderFan();
+
+    renderHUD();
 
     glutSwapBuffers();
 }
 
-void idle() {
-    updateTimeAngles();
-    updateStars(); // Bước 3: Cập nhật vị trí sao
-    glutPostRedisplay();
-    Sleep(16);
-}
+// ==========================
+// RESHAPE WINDOW
+// ==========================
 
-void reshape(int w, int h) {
-    if (h == 0) h = 1;
-    glViewport(0, 0, w, h);
+void reshape(int width, int height)
+{
+    if (height == 0)
+    {
+        height = 1;
+    }
+
+    float aspect =
+        (float)width / (float)height;
+
+    glViewport(
+        0,
+        0,
+        width,
+        height
+    );
+
     glMatrixMode(GL_PROJECTION);
+
     glLoadIdentity();
-    gluPerspective(45.0, (double)w / (double)h, 0.1, 100.0);
+
+    gluPerspective(
+        45.0f,
+        aspect,
+        0.1f,
+        100.0f
+    );
+
     glMatrixMode(GL_MODELVIEW);
 }
 
-int main(int argc, char** argv) {
-    glutInit(&argc, argv);
-    glutInitDisplayMode(GLUT_DOUBLE | GLUT_RGB | GLUT_DEPTH);
-    glutInitWindowSize(1024, 768);
-    glutCreateWindow("3D Mechanical Clock Simulation - Group Project");
+// ==========================
+// INIT OPENGL
+// ==========================
 
+void init()
+{
     glEnable(GL_DEPTH_TEST);
-    glClearColor(0.1f, 0.12f, 0.15f, 1.0f);
-    glShadeModel(GL_SMOOTH);
-    glEnable(GL_NORMALIZE);
-    glEnable(GL_COLOR_MATERIAL);
-    glColorMaterial(GL_FRONT, GL_AMBIENT_AND_DIFFUSE);
 
-    initTextures();
-    initStars(); // Bước 2: Khởi tạo dữ liệu sao
+    glEnable(GL_BLEND);
+
+    glBlendFunc(
+        GL_SRC_ALPHA,
+        GL_ONE_MINUS_SRC_ALPHA
+    );
+
+    glEnable(GL_NORMALIZE);
+
+    glShadeModel(GL_SMOOTH);
+
+    glClearColor(
+        0.03f,
+        0.035f,
+        0.045f,
+        1.0f
+    );
+
+    glMatrixMode(GL_PROJECTION);
+
+    glLoadIdentity();
+
+    gluPerspective(
+        45.0f,
+        1280.0f / 720.0f,
+        0.1f,
+        100.0f
+    );
+
+    glMatrixMode(GL_MODELVIEW);
+}
+
+// ==========================
+// MAIN
+// ==========================
+
+int main(int argc, char** argv)
+{
+    glutInit(&argc, argv);
+
+    glutInitDisplayMode(
+        GLUT_DOUBLE |
+        GLUT_RGB |
+        GLUT_DEPTH
+    );
+
+    glutInitWindowSize(
+        1280,
+        720
+    );
+
+    glutInitWindowPosition(
+        100,
+        50
+    );
+
+    glutCreateWindow(
+        "3D Mechanical Clock Simulator"
+    );
+
+    init();
 
     glutDisplayFunc(display);
+    glutIdleFunc(update);
     glutReshapeFunc(reshape);
-    glutIdleFunc(idle);
+
     glutKeyboardFunc(keyboard);
-    glutSpecialFunc(specialKeys);
+    glutSpecialFunc(specialKeyboard);
     glutMouseFunc(mouse);
-    glutMotionFunc(mouseMotion);
+    glutMotionFunc(motion);
 
     glutMainLoop();
+
     return 0;
 }
